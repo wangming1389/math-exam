@@ -8,6 +8,53 @@ describe("architecture boundaries", () => {
   });
   it.each([
     [
+      "src/modules/exams/domain/policy.ts",
+      'import {api} from "@/shared/lib/api";',
+      "domain-independence",
+    ],
+    [
+      "src/modules/exams/domain/policy.ts",
+      'import {Button} from "@/shared/components/ui";',
+      "domain-independence",
+    ],
+    ["src/shared/domain/policy.ts", 'import {headers} from "next/headers";', "domain-independence"],
+    [
+      "src/modules/exams/application/service.ts",
+      'import {api} from "@/shared/lib/api";',
+      "application-independence",
+    ],
+    [
+      "src/modules/exams/application/service.ts",
+      'import {MathfieldElement} from "mathlive";',
+      "application-independence",
+    ],
+    [
+      "src/modules/exams/application/service.ts",
+      'import {startAttempt} from "@/modules/attempts/application/attempt-service";',
+      "module-encapsulation",
+    ],
+    [
+      "src/modules/exams/domain/policy.ts",
+      'export const load=()=>fetch("/api/data");',
+      "pure-layer-io",
+    ],
+    [
+      "src/modules/exams/application/service.ts",
+      "export const value=process.env.CONFIG;",
+      "pure-layer-io",
+    ],
+    [
+      "src/shared/domain/policy.ts",
+      'export const value=localStorage.getItem("data");',
+      "pure-layer-io",
+    ],
+    [
+      "src/modules/admin/presentation/page.tsx",
+      'import Page from "@/app/page";',
+      "presentation-boundary",
+    ],
+    ["src/app/api/test/route.ts", 'import {z} from "zod";', "thin-transport"],
+    [
       "src/modules/exams/application/service.ts",
       'import {find} from "../infrastructure/repository";',
       "application-independence",
@@ -97,5 +144,72 @@ describe("architecture boundaries", () => {
         units.map((unit) => ({ ...unit, text: unit.text.replace("import {", "import type {") })),
       ),
     ).toEqual([]);
+  });
+
+  it("rejects an adapter hidden behind a shared domain helper", () => {
+    expect(
+      architectureIssues([
+        {
+          path: "src/modules/exams/domain/policy.ts",
+          text: 'import {load} from "@/shared/domain/bridge";',
+        },
+        {
+          path: "src/shared/domain/bridge.ts",
+          text: 'import {api} from "@/shared/lib/api"; export const load=api;',
+        },
+        { path: "src/shared/lib/api.ts", text: 'export const api=()=>fetch("/api/data");' },
+      ]),
+    ).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          file: "src/shared/domain/bridge.ts",
+          rule: "domain-independence",
+        }),
+      ]),
+    );
+  });
+
+  it("allows pure shared policies and application contracts", () => {
+    expect(
+      architectureIssues([
+        {
+          path: "src/modules/exams/application/service.ts",
+          text: 'import type {Repository} from "./ports"; import {ApplicationError} from "@/shared/domain/application-error";',
+        },
+        {
+          path: "src/modules/exams/application/ports.ts",
+          text: "export interface Repository { load(): Promise<string> }",
+        },
+        {
+          path: "src/shared/domain/application-error.ts",
+          text: "export class ApplicationError extends Error {}",
+        },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("detects server code reached indirectly from a client component", () => {
+    const issues = architectureIssues([
+      {
+        path: "src/modules/admin/presentation/view.tsx",
+        text: '"use client"; import {load} from "@/shared/lib/bridge";',
+      },
+      {
+        path: "src/shared/lib/bridge.ts",
+        text: 'import {database} from "@/shared/server/database"; export const load=database;',
+      },
+      {
+        path: "src/shared/server/database.ts",
+        text: 'import "server-only"; export const database=()=>null;',
+      },
+    ]);
+    expect(issues).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          file: "src/modules/admin/presentation/view.tsx",
+          rule: "client-server-graph",
+        }),
+      ]),
+    );
   });
 });

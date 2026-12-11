@@ -20,4 +20,3 @@ export const {
   adminAttempt,
   reviewAttempt,
 } = service;
-export { startSchema, answersSchema, reviewSchema } from "./application/attempt-service";

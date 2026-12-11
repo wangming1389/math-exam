@@ -5,5 +5,6 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 export default async function ExamPage({ params }: { params: Promise<{ id: string }> }) {
-  return <ExamRoom id={(await params).id} />;
+  const { id } = await params;
+  return <ExamRoom key={id} id={id} />;
 }

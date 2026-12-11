@@ -1,6 +1,7 @@
 import { z } from "zod";
 import katex from "katex";
 import { questionGroups } from "./question-groups";
+import { durationMinutesSchema } from "./exam-configuration";
 
 export const MAX_IMPORT_BYTES = 3 * 1024 * 1024;
 
@@ -85,7 +86,7 @@ export const examImportSchema = z
   .object({
     title: text(150),
     subtitle: z.string().trim().max(250).default("Toán 9, Học kì I"),
-    durationMinutes: z.number().int().min(1).max(300).default(90),
+    durationMinutes: durationMinutesSchema.default(90),
     shuffleQuestions: z.boolean().default(false),
     shuffleOptions: z.boolean().default(false),
     questions: z.array(questionSchema).min(4).max(100),

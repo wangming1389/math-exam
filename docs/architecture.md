@@ -7,6 +7,10 @@ Một tiến trình Next.js chứa các module nghiệp vụ. Next route handler
 ```text
 src/
   app/                          Next pages, layouts, API adapters
+    (student)/                  Trang danh sách và phòng làm bài; không đổi URL
+    admin/                      Đăng nhập và nhóm (protected)
+    api/                        HTTP adapters, xác thực và đọc body
+    layout/error/loading/...    File đặc biệt do Next.js nhận diện
   modules/
     exams/
       domain/                   Đề, câu hỏi, DTO công khai
@@ -27,7 +31,8 @@ src/
       server.ts                 Ghép adapter, cấu hình và HTTP client identity
     admin/presentation/         Dashboard, cài đặt đề, chấm bài
   shared/
-    components/                 Button, Badge, Dialog, MathText, layout
+    domain/                     Lỗi và policy thuần dùng chung
+    components/                 UI primitives, Logo/SiteHeader, Dialog, MathText/MathInput
     server/                     Neon adapter, validation/error HTTP
     infrastructure/             Neon HTTP client dùng chung với tooling; cách ly schema E2E theo transaction
     lib/                        API client, định dạng
@@ -38,6 +43,12 @@ tests/                          Unit, browser E2E, synthetic fixtures
 ```
 
 Domain và application không import Next.js, Neon, React hoặc concrete adapter. Application điều phối nghiệp vụ qua contract trong `application/ports.ts`; infrastructure chứa SQL, cookie, crypto hoặc parser. Các dependency được truyền vào factory tại `server.ts` của module. Module khác truy cập `exams` qua API `exams/server.ts` ở composition root; use case chỉ nhận hàm cấp đề qua contract.
+
+`shared/domain` là phần thuần được domain/application dùng chung. Không cho hai lớp này đi qua `shared/lib`, UI, global `fetch`, biến môi trường hoặc browser storage để truy cập adapter. Các package thuần được phép hiện là Zod và KaTeX; AST checker kiểm tra cả helper trong `shared/domain`, không chỉ import ở module.
+
+`app` là lớp framework adapter: khai báo route, metadata, layout, kiểm quyền và chuyển request tới API server của module. Validation command thuộc application; quy tắc thời lượng, đáp án và nhóm câu thuộc domain. Vì vậy gọi use case trực tiếp trong unit test cũng phải bị từ chối nếu dữ liệu không hợp lệ. Domain/runtime data không được import thẳng vào route; ví dụ JSON mẫu được module `exams/server.ts` công bố từ application.
+
+Các file `layout.tsx`, `error.tsx`, `loading.tsx`, `not-found.tsx`, `robots.ts`, `icon.svg` ở gốc `app` có ý nghĩa riêng với Next.js. Nhóm `(student)` chỉ tổ chức route, không thêm đoạn vào URL và không tạo root layout thứ hai. Trang lấy dữ liệu quản trị kiểm tra quyền trước khi đọc, ngoài kiểm tra của layout/API. Nguồn đối chiếu qua MCP: [Next.js project structure](https://github.com/vercel/next.js/blob/canary/docs/01-app/01-getting-started/02-project-structure.mdx), đồng thời đọc `node_modules/next/dist/docs/app/getting-started/project-structure.md` theo phiên bản trong lockfile.
 
 `server-only` tại composition root, repository và adapter server ngăn server code đi vào client graph. Route/page gọi API đã ghép; presentation chỉ dùng DTO/domain, component và API HTTP. Mã lỗi nghiệp vụ được chuyển thành HTTP status trong HTTP adapter, không mang `NextResponse` hoặc cookie vào application.
 
@@ -68,6 +79,8 @@ sequenceDiagram
 Không tin thời gian hay điểm từ trình duyệt. Các câu UPDATE kiểm tra deadline trực tiếp bằng PostgreSQL, tránh cuộc đua giữa lúc application kiểm tra và lúc ghi. Mỗi lượt giữ snapshot đáp án gốc; thay đổi dữ liệu đề sau này không sửa lịch sử.
 
 Frontend tách `useExamSession` quản lý giao tiếp và persistence khỏi hiển thị. Các autosave được tuần tự hóa; submit chờ request đang lưu kết thúc rồi dùng revision mới. Khi mạng lỗi, state vẫn giữ câu trả lời và bản nháp của cùng tab; khi hết giờ chỉ những câu đã đến máy chủ mới được tính.
+
+Bản nháp trình duyệt được kiểm tra bằng cùng schema snapshot đáp án và policy câu hỏi; chỉ phục hồi khi revision khớp. Dữ liệu nháp hỏng, sai kiểu hoặc thuộc câu khác bị bỏ qua, dùng đáp án máy chủ. `AttemptResult` tách màn kết quả khỏi phòng làm bài. Màn import dùng `useExamImport` để điều phối state/request, `ExamFileUpload` cho file và `ExamDraftEditor` cho bản nháp; `updateDraftQuestion` là policy thuần giữ giả thiết chung của nhóm. Mọi chỉnh sửa bản nháp đều hủy xác nhận duyệt cũ.
 
 ## Trạng thái và điểm
 

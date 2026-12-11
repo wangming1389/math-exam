@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { zipSync, strToU8 } from "fflate";
 import { examImportSchema } from "@/modules/exams/domain/import-schema";
-import { exampleExam } from "@/modules/exams/domain/example-exam";
+import { exampleExam } from "@/modules/exams/application/import-template";
 import { prepareQuestions } from "@/modules/exams/domain/shuffle";
 import { questionGroups } from "@/modules/exams/domain/question-groups";
 import { gradeObjective, scoreOf, matchesAnswer } from "@/modules/attempts/domain/grading";

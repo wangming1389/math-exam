@@ -1,41 +1,14 @@
 import { z } from "zod";
-import { ApplicationError } from "@/shared/lib/application-error";
+import { ApplicationError } from "@/shared/domain/application-error";
 import { prepareQuestions } from "@/modules/exams/domain/shuffle";
 import type { Attempt } from "../domain/attempt";
 import { gradeObjective, isComplete, scoreOf } from "../domain/grading";
 import type { AttemptDependencies } from "./ports";
 import { applyEssayReview } from "../domain/essay-review";
-import { validateAnswers } from "../domain/answer-validation";
+import { answerSnapshotSchema, validateAnswers } from "../domain/answer-validation";
 import { studentView } from "../domain/student-view";
 
-export const startSchema = z.object({
-  examId: z.string().min(1).max(100),
-  studentName: z
-    .string()
-    .trim()
-    .min(2, "Nhập họ và tên, ít nhất 2 ký tự.")
-    .max(100, "Họ tên tối đa 100 ký tự."),
-  studentClass: z.string().trim().min(1, "Vui lòng nhập lớp.").max(40, "Tên lớp tối đa 40 ký tự."),
-});
-export const answersSchema = z.object({
-  answers: z
-    .record(z.string().max(30), z.string().max(12000))
-    .refine((answers) => Object.keys(answers).length <= 100, "Quá nhiều câu trả lời."),
-  revision: z.number().int().nonnegative(),
-});
-
-export const reviewSchema = z.object({
-  revision: z.number().int().nonnegative(),
-  items: z
-    .array(
-      z.object({
-        questionId: z.string().max(30),
-        points: z.number().min(0).max(3).nullable(),
-        feedback: z.string().trim().max(2000),
-      }),
-    )
-    .max(100),
-});
+import { startSchema, reviewSchema, attemptListSchema } from "./attempt-input";
 
 export function createAttemptService({
   repository,
@@ -69,7 +42,8 @@ export function createAttemptService({
     return attempt;
   }
 
-  async function startAttempt(data: z.infer<typeof startSchema>, owner: string) {
+  async function startAttempt(input: unknown, owner: string) {
+    const data = startSchema.parse(input);
     const exam = await examForAttempt(data.examId);
     const id = newId();
     const questions = prepareQuestions(exam.questions, exam, nextIndex);
@@ -84,11 +58,8 @@ export function createAttemptService({
     return studentView(await settleExpired(await ownedAttempt(id, owner)));
   }
 
-  async function saveStudentAnswers(
-    id: string,
-    owner: string,
-    data: z.infer<typeof answersSchema>,
-  ) {
+  async function saveStudentAnswers(id: string, owner: string, input: unknown) {
+    const data = answerSnapshotSchema.parse(input);
     let attempt = await settleExpired(await ownedAttempt(id, owner));
     if (attempt.submittedAt) return studentView(attempt);
     validateAnswers(attempt.questions, data.answers);
@@ -106,11 +77,8 @@ export function createAttemptService({
     return studentView(await ownedAttempt(id, owner));
   }
 
-  async function submitStudentAttempt(
-    id: string,
-    owner: string,
-    data: z.infer<typeof answersSchema>,
-  ) {
+  async function submitStudentAttempt(id: string, owner: string, input: unknown) {
+    const data = answerSnapshotSchema.parse(input);
     let attempt = await settleExpired(await ownedAttempt(id, owner));
     if (attempt.submittedAt) return studentView(attempt);
     validateAnswers(attempt.questions, data.answers);
@@ -129,7 +97,8 @@ export function createAttemptService({
     return studentView(await ownedAttempt(id, owner));
   }
 
-  async function adminAttempts(search: string, status: string, page: number) {
+  async function adminAttempts(input: unknown) {
+    const { search, status, page } = attemptListSchema.parse(input);
     // Expiration is persisted on read, so it also works on Vercel without a process or cron.
     const ids = await repository.expiredAttemptIds();
     for (let i = 0; i < ids.length; i += 10)
@@ -146,7 +115,8 @@ export function createAttemptService({
     return details;
   }
 
-  async function reviewAttempt(id: string, data: z.infer<typeof reviewSchema>) {
+  async function reviewAttempt(id: string, input: unknown) {
+    const data = reviewSchema.parse(input);
     const attempt = await settleExpired(await getAttempt(id));
     if (!attempt.submittedAt || !attempt.grades)
       throw new ApplicationError("Chỉ chấm được bài đã nộp.");

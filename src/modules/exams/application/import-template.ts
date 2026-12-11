@@ -1,4 +1,4 @@
-import type { ExamImport } from "./import-schema";
+import type { ExamImport } from "../domain/import-schema";
 
 /** Fictional schema example; real answer keys are never used for a downloadable template. */
 export const exampleExam: ExamImport = {

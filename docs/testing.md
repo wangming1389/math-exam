@@ -18,6 +18,7 @@ Chạy E2E tại máy không phụ thuộc GitHub Actions. CI chỉ tự kiểm 
 
 - Unit test dùng fixture giả lập trong `tests/fixtures`. Các test đọc hai file DOCX gốc hoặc bộ đề riêng chỉ chạy khi file tồn tại; không đưa nội dung thật vào repository.
 - Playwright tự chạy Next.js tại `http://127.0.0.1:3100`, thư mục build `.next-e2e`, tách với ứng dụng đang mở trên cổng 3000. Có thể đổi cổng qua `E2E_PORT`.
+- Next dùng `tsconfig.e2e.json` kế thừa strict config chính khi chạy E2E. Typegen của server test không thêm `.next-e2e` vào `tsconfig.json`; typecheck chính không đọc validator cũ của server test sau khi đổi route. Việc chọn config là nội bộ, không cần thêm bước cài đặt hay biến deploy.
 - Dùng chính `DATABASE_URL` hiện có. Global setup tạo một schema `math_e2e_<UUID>`, tự chạy migration và seed dữ liệu giả lập. Driver đặt `search_path` chỉ gồm schema này bằng `set_config(..., true)` trong cùng transaction với từng truy vấn. Không có fallback sang `public` khi thiếu bảng test; HTTP driver không dựa vào tùy chọn schema trong URL.
 - Tài khoản admin test được sinh tự động và chỉ dùng với server/schema test. Không cần cấu hình thêm biến môi trường để bật E2E. Không in mật khẩu, cookie hoặc chuỗi kết nối trong log, assertion hoặc tài liệu.
 - Cleanup xóa toàn bộ schema tạm, gồm đề, bài làm, phiên, rate limit và bảng migration, sau đó kiểm tra schema đã biến mất. Global setup cũng cleanup khi migrate/seed thất bại; Playwright chạy cleanup khi test thất bại. Schema chỉ được xóa nếu đúng mẫu tên và do chính lượt chạy này tạo thành công.
@@ -27,6 +28,8 @@ Chạy E2E tại máy không phụ thuộc GitHub Actions. CI chỉ tự kiểm 
 ## Ma trận test
 
 Soạn thảo toán có unit test trong `tests/unit/math-input.test.ts` và E2E trong `tests/e2e/answer-input.spec.ts`, `tests/e2e/import.spec.ts`: roundtrip định dạng lưu cũ, không diễn giải HTML, công thức nhiều dòng, chèn/sửa công thức tại vùng chọn, phím tắt/IME, giới hạn ký tự, tự lưu/tải lại, hiển thị khi quản trị viên chấm bài, xóa đúng câu trả lời và responsive/accessibility ở hai theme. Import còn kiểm tra bỏ file, chọn lại cùng file, xóa bản xem trước, chiều cao/vị trí nút và giữ nội dung khi đóng/mở câu hỏi.
+
+Ranh giới bổ sung được kiểm tra ở `architecture.test.ts`: không đi qua shared helper để gọi adapter, không import application của module khác, không dùng global IO trong lớp thuần và không khai báo validation trong route. `application-services.test.ts` gọi trực tiếp use case với input sai để bảo vệ luật ngoài HTTP. `attempt-draft.test.ts` và E2E kiểm tra nháp hỏng không thay đáp án máy chủ hoặc làm lỗi UI; `exam-draft.test.ts` bảo vệ giả thiết chung và tính bất biến khi sửa một nhóm câu.
 
 | Nhóm                   | Hành vi cần bảo vệ                                                                                          | Nơi kiểm tra                                                 |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
@@ -48,6 +51,8 @@ Use case được kiểm tra độc lập bằng contract trong `tests/unit/appl
 Kiểm tra tự động không chứng minh mọi tình huống đều đúng. Khi sửa giao diện, xem ảnh cả sáng/tối ở 360 px và desktop; khi thay đổi chấm điểm, đối chiếu đáp án và thang điểm với nguồn đề. Tự luận dạng lời giải vẫn cần quản trị viên chấm, hệ thống tự cộng tổng sau khi chấm đủ.
 
 ## Kết quả xác minh ngày 11/12/2026
+
+Đợt rà toàn bộ source và siết ranh giới kiến trúc: **`pnpm verify` đạt 169 unit test và 27 test Chromium**, cùng format, lint, TypeScript, kiểm tra kiến trúc 101 file TypeScript/TSX và production build. Các ca mới bảo vệ validation khi gọi trực tiếp use case, import gián tiếp vào client, nháp trình duyệt hỏng, sửa giả thiết chung và hủy xác nhận duyệt khi đổi metadata. Schema E2E được xóa; cấu hình TypeScript chính không nhận include `.next-e2e` sau lượt chạy. Chi tiết ở [bản rà soát source](code-review.md).
 
 Đợt chuyển sang soạn thảo toán trực quan bằng Tiptap/MathLive: **`pnpm verify` đạt 136 unit test và 26 test Chromium**, gồm công thức lồng nhau, dán bằng clipboard thật, undo/redo, chỉnh công thức có sẵn trong import, bỏ/chọn lại file, nút import đồng đều, tự lưu/tải lại và hiển thị bài giải khi chấm. Production build, định dạng, lint, TypeScript và kiểm tra kiến trúc 89 file nguồn đều đạt. Schema tạm được xóa sau khi chạy.
 

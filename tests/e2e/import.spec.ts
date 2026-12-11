@@ -70,6 +70,10 @@ test("remove a pending file and edit imported formulas directly in the content",
       power.evaluate((element: MathfieldElement) => element.getValue("latex-without-placeholders")),
     )
     .toBe("y^3");
+  await page.getByRole("checkbox", { name: /Tôi đã kiểm tra nội dung/ }).check();
+  await expect(page.getByRole("button", { name: "Tạo đề kiểm tra" })).toBeEnabled();
+  await page.getByLabel("Tên đề", { exact: true }).fill("Updated draft title");
+  await expect(page.getByRole("button", { name: "Tạo đề kiểm tra" })).toBeDisabled();
   await question.locator(":scope > summary").click();
   await question.locator(":scope > summary").click();
   await expect

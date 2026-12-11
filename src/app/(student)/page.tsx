@@ -1,4 +1,4 @@
-﻿import { SiteHeader } from "@/shared/components/ui";
+import { SiteHeader } from "@/shared/components/site-header";
 import { ExamCatalog } from "@/modules/exams/presentation/exam-catalog";
 import { availableExams } from "@/modules/exams/server";
 

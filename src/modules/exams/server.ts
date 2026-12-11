@@ -13,3 +13,4 @@ export const { previewImport, createImportedExam } = createImportService({
   newId: randomUUID,
 });
 export { MAX_IMPORT_BYTES } from "./domain/import-schema";
+export { exampleExam } from "./application/import-template";

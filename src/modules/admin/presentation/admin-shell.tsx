@@ -3,7 +3,8 @@ import { useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { LayoutDashboard, BookOpen, LogOut, ArrowUpRight } from "lucide-react";
-import { Logo, Button } from "@/shared/components/ui";
+import { Button } from "@/shared/components/ui";
+import { Logo } from "@/shared/components/logo";
 import { api } from "@/shared/lib/api";
 import { ThemeToggle } from "@/shared/components/theme-toggle";
 

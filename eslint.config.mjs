@@ -5,7 +5,7 @@ export default defineConfig([
   ...nextVitals,
   ...nextTypescript,
   {
-    files: ["src/modules/**/domain/**/*.ts"],
+    files: ["src/modules/**/domain/**/*.ts", "src/shared/domain/**/*.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
@@ -21,6 +21,11 @@ export default defineConfig([
                 "react-dom/**",
                 "node:*",
                 "@neondatabase/**",
+                "@tiptap/**",
+                "mathlive",
+                "@/shared/lib/**",
+                "@/shared/components/**",
+                "@/app/**",
                 "**/application/**",
                 "**/infrastructure/**",
                 "**/presentation/**",
@@ -52,6 +57,11 @@ export default defineConfig([
                 "react-dom/**",
                 "node:*",
                 "@neondatabase/**",
+                "@tiptap/**",
+                "mathlive",
+                "@/shared/lib/**",
+                "@/shared/components/**",
+                "@/app/**",
                 "**/infrastructure/**",
                 "**/presentation/**",
                 "@/shared/server/**",

@@ -1,9 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
-import { LoaderCircle, ArrowUpRight } from "lucide-react";
-import Link from "next/link";
-import Image from "next/image";
-import { ThemeToggle } from "./theme-toggle";
-import { BRAND } from "@/shared/lib/brand";
+import { LoaderCircle } from "lucide-react";
 
 export function Button({
   children,
@@ -41,31 +37,6 @@ export function Notice({ children, error = false }: { children: ReactNode; error
     <div className={`notice ${error ? "notice-error" : ""}`} role={error ? "alert" : "status"}>
       {children}
     </div>
-  );
-}
-export function Logo() {
-  return (
-    <Link href="/" className="logo" aria-label={`${BRAND.name} — Trang chủ`}>
-      <span className="logo-symbol">
-        <Image src={BRAND.icon} alt="" width={32} height={32} unoptimized />
-      </span>
-      <span className="logo-label">{BRAND.name}</span>
-    </Link>
-  );
-}
-export function SiteHeader() {
-  return (
-    <header className="site-header">
-      <div className="container header-inner">
-        <Logo />
-        <nav aria-label="Điều hướng chính">
-          <ThemeToggle />
-          <Link href="/admin" className="admin-link">
-            Quản trị <ArrowUpRight size={15} />
-          </Link>
-        </nav>
-      </div>
-    </header>
   );
 }
 export function LoadingState({ text = "Đang tải…" }: { text?: string }) {

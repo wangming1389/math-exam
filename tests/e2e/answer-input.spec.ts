@@ -52,6 +52,31 @@ test("clear controls use one label and clear only their own answer", async ({ pa
   await expect(page.locator("#q15 input")).toHaveValue("");
 });
 
+test("a malformed browser draft cannot replace saved answers or crash the exam room", async ({
+  page,
+}) => {
+  const attempt = await start(page);
+  const saved = await page.request.put(`/api/attempts/${attempt.id}`, {
+    headers: ORIGIN,
+    data: { answers: { q1: "C" }, revision: attempt.revision },
+  });
+  expect(saved.ok()).toBe(true);
+  const snapshot: StudentAttempt = await saved.json();
+  await page.evaluate(
+    ({ id, revision }) => {
+      sessionStorage.setItem(
+        `math-draft-${id}`,
+        JSON.stringify({ revision, answers: { q1: { text: "A" }, e1: [] } }),
+      );
+    },
+    { id: attempt.id, revision: snapshot.revision },
+  );
+  await page.reload();
+  await expect(page.locator('#q1 input[value="C"]')).toBeChecked();
+  await expect(page.locator("#e1 .tiptap")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Làm bài kiểm tra", exact: true })).toBeVisible();
+});
+
 test("math shortcuts preserve selections, autosave, survive reload and render in admin review", async ({
   page,
   browser,

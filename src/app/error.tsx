@@ -1,5 +1,6 @@
 "use client";
-import { Button, Logo } from "@/shared/components/ui";
+import { Button } from "@/shared/components/ui";
+import { Logo } from "@/shared/components/logo";
 export default function ErrorPage({ reset }: { reset: () => void }) {
   return (
     <main id="main" className="error-page">

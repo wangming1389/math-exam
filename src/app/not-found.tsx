@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Logo } from "@/shared/components/ui";
+import { Logo } from "@/shared/components/logo";
 export default function NotFound() {
   return (
     <main id="main" className="error-page">

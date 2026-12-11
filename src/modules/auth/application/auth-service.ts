@@ -1,5 +1,6 @@
-import { ApplicationError } from "@/shared/lib/application-error";
+import { ApplicationError } from "@/shared/domain/application-error";
 import type { AuthDependencies } from "./ports";
+import { loginSchema } from "./login-input";
 
 export function createAuthService({
   sessions,
@@ -18,7 +19,8 @@ export function createAuthService({
     return token ? sessions.hasSession(hashToken(token)) : false;
   }
 
-  async function login(username: string, password: string, ip: string) {
+  async function login(input: unknown, ip: string) {
+    const { username, password } = loginSchema.parse(input);
     if (!(await sessions.consumeRateLimit(`login:${hashToken(ip)}`, 10, 900)))
       throw new ApplicationError(
         "Bạn đã thử quá nhiều lần. Vui lòng thử lại sau 15 phút.",

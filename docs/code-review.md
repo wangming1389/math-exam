@@ -1,48 +1,37 @@
-# Rà soát chất lượng code ngày 11/12/2026
+# Rà soát source và kiến trúc ngày 11/12/2026
 
-## Phạm vi và kết luận
+## Phạm vi
 
-Rà lại code trong `src`, contract API, dependency graph, component dùng chung, cấu hình TypeScript và các test bảo vệ nghiệp vụ. Những chỗ chưa phù hợp đã được refactor; kiến trúc hiện dùng application factory và contract cụ thể, được ghép với adapter tại `server.ts` của từng module.
+Rà `src/app`, các module `exams`, `attempts`, `auth`, `admin`, shared code và dependency graph. Đối chiếu quy ước Next.js qua MCP GitHub và tài liệu của phiên bản cài trong repository. Áp dụng [skill bảo trì](skills/maintain-hoc-toan/SKILL.md).
 
-Kết luận này dựa trên code và các kiểm tra được ghi bên dưới. Tên thư mục, số pattern hoặc việc lint chạy qua không tự chứng minh clean architecture/readability.
+Clean architecture được đánh giá bằng chiều phụ thuộc và trách nhiệm của code. Việc có các thư mục `domain`, `application`, `infrastructure` hoặc lint chạy qua chưa đủ để kết luận.
 
-## Những điểm đã sửa
+## Phát hiện và thay đổi
 
-| Phát hiện                                                                                                 | Thay đổi                                                                                                                                      | Bằng chứng trong code                                                                                                               |
-| --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Application import repository cụ thể; auth trực tiếp đọc cookie Next.js; lỗi nghiệp vụ lấy từ HTTP helper | Tách contract repository/token/crypto/parser, truyền vào factory; `server.ts` ghép adapter; HTTP adapter đổi mã lỗi nghiệp vụ thành status    | `src/modules/*/application/ports.ts`, `src/modules/*/server.ts`, `src/shared/lib/application-error.ts`, `src/shared/server/http.ts` |
-| Kiểm tra và cập nhật điểm tự luận nằm trong orchestrator                                                  | Đưa policy vào domain, kiểm tra câu hợp lệ, ID trùng, điểm âm/quá trần/không hữu hạn/quá hai số lẻ; giữ nguyên điểm khách quan và ý chưa chấm | `src/modules/attempts/domain/essay-review.ts`                                                                                       |
-| DTO danh sách/thống kê bị khai báo lặp tại repository và dashboard                                        | Dùng `AttemptList`, `AttemptStatistics`, `AdminAttempt` từ domain cho cả hai phía; DTO học sinh tách thành phép chiếu thuần                   | `src/modules/attempts/domain/attempt.ts`, `student-view.ts`                                                                         |
-| Lặp markup switch, select và quy tắc cấu hình xáo trộn                                                    | Dùng `SwitchField`, `SelectField`, `ShuffleSettings` tại màn import và cấu hình; giữ native input, label và theme token                       | `src/shared/components/form-controls.tsx`, `src/modules/exams/presentation/shuffle-settings.tsx`                                    |
-| Màn chấm bài trộn điều phối request với một khối JSX dài cho mỗi câu                                      | Tách `ReviewQuestion`; thống nhất cách lọc điểm khách quan, bỏ non-null assertion khi submit chưa có dữ liệu                                  | `src/modules/admin/presentation/attempt-review.tsx`, `review-question.tsx`                                                          |
-| TypeScript quét cả bản sao source trong thư mục artifact kiểm thử                                         | Loại `artifacts`, `test-results`, `playwright-report` khỏi phạm vi compile                                                                    | `tsconfig.json`                                                                                                                     |
+| Phát hiện                                                                                                   | Thay đổi                                                                                                                                                                        | Nguồn kiểm tra                                                                                                                              |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Route có schema đăng nhập/cấu hình và chuẩn hóa filter; gọi use case ngoài HTTP có thể bỏ qua validation    | Input bên ngoài là `unknown`; use case validate, domain dùng chung quy tắc thời lượng/đáp án. Route chỉ đọc request, kiểm quyền/origin và gọi module API                        | `modules/*/application/*-input.ts`, `exams/domain/exam-configuration.ts`, `attempts/domain/answer-validation.ts`, test application services |
+| Ranh giới cũ cho domain/application import toàn bộ `shared/lib`; helper có thể che adapter hoặc thư viện UI | Chuyển lỗi chung vào `shared/domain`; chỉ cho lớp thuần phụ thuộc domain, contract cùng module và package thuần được khai báo. Kiểm tra global IO và cả graph runtime từ client | `scripts/lib/architecture.ts`, `tests/unit/architecture.test.ts`                                                                            |
+| File UI cơ bản chứa cả logo/header và phụ thuộc Next Image/Link/theme                                       | Tách `logo.tsx`, `site-header.tsx`; `ui.tsx` chỉ còn primitives nhỏ dùng lại                                                                                                    | `shared/components/`                                                                                                                        |
+| Màn import gom chọn file, request, state và form đề; metadata đổi không hủy xác nhận duyệt                  | Tách `useExamImport`, `ExamFileUpload`, `ExamDraftEditor`; mọi edit hủy xác nhận. Policy sửa giả thiết chung là hàm thuần, không làm đổi nguồn                                  | `admin/presentation/`, `exams/domain/exam-draft.ts`, unit/E2E import                                                                        |
+| Phòng làm bài chứa luôn màn kết quả; state dùng ref cần gắn với ID bài                                      | Tách `AttemptResult`; page gắn key theo ID cho phòng làm bài và review                                                                                                          | `attempts/presentation/`, các page động                                                                                                     |
+| Nháp trình duyệt chỉ được kiểm tra là object; giá trị sai kiểu có thể gây lỗi `.trim()`                     | Phục hồi qua schema và policy của snapshot hiện tại; nháp sai kiểu, sai revision/câu hỏi được bỏ qua để dùng đáp án server                                                      | `attempt-draft.ts`, `attempt-draft.test.ts`, E2E answer input                                                                               |
+| Typegen E2E thêm output vào tsconfig chính, validator cũ gây lỗi sau khi đổi route                          | Dùng `tsconfig.e2e.json` kế thừa strict config; Next chọn tự động trong server test                                                                                             | `next.config.ts`, `tsconfig*.json`                                                                                                          |
 
-## Những điểm đã có và được giữ
+## Vì sao còn file ở gốc app
 
-- Domain/application độc lập với framework và concrete adapter; các contract là hàm/interface có type, không có DI container hoặc generic repository.
-- SQL truyền tham số, có revision và deadline trong điều kiện UPDATE. Thay adapter không thay policy chấm điểm, snapshot hay cách xử lý xung đột.
-- Hook `useExamSession` quản lý lưu tuần tự, nháp và thời gian; renderer câu hỏi không tự gọi API theo từng radio/ô nhập.
-- Component dùng chung gồm `Button`, `Badge`, `Notice`, `Dialog`, `MathText`, `Logo`, `ThemeToggle`, các form control và renderer câu hỏi. Màu/theme/branding có nguồn khai báo dùng chung.
-- Request được validate; API học sinh có whitelist trường và chỉ công bố tổng điểm sau khi chấm đủ. Component không chứa credential, SQL hoặc đáp án đề riêng.
+`layout`, `error`, `loading`, `not-found`, `robots`, `icon` là file có quy ước riêng của Next.js. Giữ chúng ở đúng cấp để framework nhận diện; đây là adapter, không phải nơi đặt nghiệp vụ. Route học sinh nằm trong `(student)` và giữ URL `/`, `/lam-bai/[id]`; quản trị vẫn có login và nhóm `(protected)`.
 
-## Kiểm tra bảo vệ
+Trang quản lý đề kiểm tra quyền trước khi đọc dữ liệu, ngoài guard của layout. Các API quản trị tiếp tục kiểm quyền riêng. JSON mẫu là dữ liệu minh họa của application, được công bố qua `exams/server.ts`.
 
-- `pnpm architecture:check` phân tích graph source thật, chặn application import concrete infrastructure/Next/HTTP/server entry, chặn presentation import server code, bảo vệ API module và kiểm tra vòng lặp runtime.
-- Unit test factory chạy mà không cần Next.js/database: snapshot, quyền sở hữu, CAS conflict, retry hết hạn khi một lần lưu khác thắng, nộp lặp, session/token và đề chưa mở.
-- Test policy kiểm tra chấm tự luận không sửa điểm khách quan; DTO chỉ tính điểm của câu khách quan thực sự có trong snapshot.
-- Test HTTP kiểm tra ánh xạ mã lỗi, `no-store` và không lộ lỗi nội bộ.
-- Playwright kiểm tra lại luồng giao diện, import, xáo trộn, chấm bài, theme và responsive sau refactor. Kết quả cuối cùng cần lấy từ lần chạy `pnpm verify`, không suy ra từ tài liệu này.
+## Bằng chứng và giới hạn
 
-Lần chạy xác minh sau refactor ngày 11/12/2026: **`pnpm verify` thành công**, gồm Prettier, ESLint, TypeScript, graph kiến trúc của **80 file nguồn**, **100 unit test**, production build và **19 test Chromium**. Skill bảo trì đã qua validator và các liên kết tài liệu nội bộ hợp lệ. Kết quả E2E là chạy tại máy, không phải một lượt GitHub Actions.
+Chạy `pnpm verify` để kiểm tra định dạng, lint, TypeScript, graph kiến trúc, unit test, build và Chromium E2E. Kết quả được ghi sau khi hoàn tất tại [testing.md](testing.md). E2E chỉ dùng schema tạm trong database hiện có và xóa schema sau khi chạy; không thay dữ liệu ứng dụng chính.
 
-## Giới hạn và hướng phát triển
+Lượt xác minh sau refactor đạt **169 unit test, 27 E2E, kiểm tra kiến trúc 101 file TypeScript/TSX và production build**, cùng Prettier, ESLint và TypeScript. Schema tạm được dọn; tsconfig chính không bị typegen E2E thêm include của `.next-e2e`.
 
-Cấu hình hiện tại đã được rút còn `DATABASE_URL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`; hash mật khẩu do server sinh nội bộ. E2E dùng schema tạm trong cùng database và dọn schema sau khi chạy. Kết quả mới nhất và việc đối chiếu dữ liệu chính được ghi trong [testing.md](testing.md#kết-quả-xác-minh-ngày-11122026).
+Giữ application factory, repository contracts, module composition roots, DTO projection, snapshot và revision CAS. Không thêm DI container, generic repository, event bus hoặc các lớp chỉ bọc một lời gọi.
 
-Lần rà soát trước commit/push đã kiểm tra lại application/domain, adapter SQL/cookie, component dùng chung và nội dung Git. `pnpm verify` đạt **117 unit test và 21 E2E**, cùng lint, TypeScript, graph kiến trúc 83 file nguồn và production build. Các file môi trường, credential, đề riêng, trace và artifact được loại khỏi Git; kiểm tra nội dung stage không phát hiện credential đã cấu hình. Thêm `.gitattributes` để giữ line ending LF nhất quán giữa Windows và CI.
+Repository vẫn có type assertion khi đọc SQL/JSONB; migration và validation luồng ghi hiện tại kiểm soát định dạng. Nếu thêm nguồn ghi ngoài hoặc thay định dạng lưu, cần thêm mapper/validation đọc tương ứng. AST/test bảo vệ các trường hợp đã định nghĩa, không chứng minh mọi code tương lai đều đúng; readability và dependency mới vẫn cần review.
 
-Parser DOCX/OMML và hook autosave vẫn có nhiều nhánh vì xử lý cấu trúc Word, thời gian và trạng thái đồng thời. Chỉ tách tiếp khi xuất hiện trách nhiệm mới có thể đặt tên rõ ràng, tránh chia nhỏ theo số dòng.
-
-Repository vẫn dùng type assertion tại ranh giới kết quả SQL. Các luồng ghi hiện tại có schema và migration kiểm soát; nếu bổ sung nguồn ghi bên ngoài hoặc nâng cấp định dạng JSONB, cần thêm validation/mapper cho dữ liệu đọc và test tương ứng.
-
-Test tự động bảo vệ các trường hợp đã định nghĩa; readability và độ dễ phát triển cần tiếp tục được review khi bổ sung nghiệp vụ. Các quy tắc duy trì nằm trong [coding-standards.md](coding-standards.md) và workflow kiểm tra tại [testing.md](testing.md).
+Nguồn tham chiếu: [Next.js project structure qua MCP](https://github.com/vercel/next.js/blob/canary/docs/01-app/01-getting-started/02-project-structure.mdx), `node_modules/next/dist/docs/app/getting-started/project-structure.md`, `node_modules/next/dist/docs/app/api-reference/config/typescript.md` và [quy tắc code](coding-standards.md).

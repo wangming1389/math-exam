@@ -1,5 +1,5 @@
 import type { Question } from "@/modules/exams/domain/exam";
-import { ApplicationError } from "@/shared/lib/application-error";
+import { ApplicationError } from "@/shared/domain/application-error";
 import type { Grade } from "./grading";
 
 export interface EssayReviewInput {

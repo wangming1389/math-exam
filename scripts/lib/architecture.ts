@@ -17,13 +17,48 @@ interface Dependency {
 
 const moduleName = (file: string) => file.match(/^src\/modules\/([^/]+)\//)?.[1];
 const layer = (file: string) =>
-  file.match(/^src\/modules\/[^/]+\/(domain|application|infrastructure|presentation)\//)?.[1];
+  file.startsWith("src/shared/domain/")
+    ? "domain"
+    : file.match(/^src\/modules\/[^/]+\/(domain|application|infrastructure|presentation)\//)?.[1];
+
+const purePackages = new Set(["zod", "katex"]);
+
+/** Follow runtime imports so a generic shared helper cannot pull server code into a client bundle. */
+function clientGraphIssues(
+  units: SourceUnit[],
+  graph: Map<string, Dependency[]>,
+  serverFiles: Set<string>,
+): ArchitectureIssue[] {
+  const issues: ArchitectureIssue[] = [];
+  const clients = units.filter((unit) => /^\s*["']use client["'];/.test(unit.text));
+  for (const client of clients) {
+    const visited = new Set<string>();
+    function visit(file: string, path: string[]): void {
+      if (visited.has(file)) return;
+      visited.add(file);
+      if (serverFiles.has(file)) {
+        issues.push({
+          file: client.path,
+          rule: "client-server-graph",
+          message: [...path, file].join(" -> "),
+        });
+        return;
+      }
+      for (const dependency of graph.get(file) ?? []) {
+        if (!dependency.typeOnly) visit(dependency.target, [...path, file]);
+      }
+    }
+    visit(client.path, []);
+  }
+  return issues;
+}
 
 /** Check the dependency graph, not naming or formatting snapshots. */
 export function architectureIssues(units: SourceUnit[]): ArchitectureIssue[] {
   const issues: ArchitectureIssue[] = [];
   const known = new Set(units.map((unit) => unit.path));
   const graph = new Map<string, Dependency[]>();
+  const serverFiles = new Set<string>();
   for (const unit of units) {
     const source = ts.createSourceFile(
       unit.path,
@@ -33,7 +68,27 @@ export function architectureIssues(units: SourceUnit[]): ArchitectureIssue[] {
       unit.path.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
     );
     const specs: { name: string; typeOnly: boolean }[] = [];
+    const sourceLayer = layer(unit.path);
+    const pureLayer = sourceLayer === "domain" || sourceLayer === "application";
     const visit = (node: ts.Node) => {
+      const globalFetch =
+        ts.isCallExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        node.expression.text === "fetch";
+      const externalState =
+        (ts.isPropertyAccessExpression(node) || ts.isElementAccessExpression(node)) &&
+        ts.isIdentifier(node.expression) &&
+        ["process", "window", "document", "localStorage", "sessionStorage"].includes(
+          node.expression.text,
+        );
+      if (pureLayer && (globalFetch || externalState)) {
+        issues.push({
+          file: unit.path,
+          rule: "pure-layer-io",
+          message:
+            "Domain/application receive external state through contracts; global HTTP, environment and browser APIs belong in adapters.",
+        });
+      }
       if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
         const bindings = node.importClause?.namedBindings;
         const namedTypesOnly =
@@ -66,6 +121,19 @@ export function architectureIssues(units: SourceUnit[]): ArchitectureIssue[] {
     };
     visit(source);
     if (
+      unit.path.startsWith("src/shared/server/") ||
+      unit.path.startsWith("src/shared/infrastructure/") ||
+      unit.path.startsWith("src/app/api/") ||
+      ["application", "infrastructure"].includes(sourceLayer ?? "") ||
+      /^src\/modules\/[^/]+\/server\.ts$/.test(unit.path) ||
+      specs.some(
+        (spec) =>
+          !spec.typeOnly && /^(server-only$|node:|next\/headers$|@neondatabase\/)/.test(spec.name),
+      )
+    ) {
+      serverFiles.add(unit.path);
+    }
+    if (
       (unit.path.endsWith("-repository.ts") ||
         unit.path.startsWith("src/shared/server/") ||
         /^src\/modules\/[^/]+\/server\.ts$/.test(unit.path)) &&
@@ -94,28 +162,19 @@ export function architectureIssues(units: SourceUnit[]): ArchitectureIssue[] {
           ].find((path) => known.has(path)) ?? target;
       const add = (rule: string, message: string) =>
         issues.push({ file: unit.path, rule, message: `${message}: ${spec.name}` });
-      const sourceLayer = layer(unit.path);
       const targetLayer = target ? layer(target) : undefined;
       const serverEntry = target && /^src\/modules\/[^/]+\/server(?:\.ts)?$/.test(target);
       if (
         sourceLayer === "domain" &&
-        (/^(next(?:\/|$)|react(?:-dom)?(?:\/|$)|node:|@neondatabase\/|server-only$)/.test(
-          spec.name,
-        ) ||
-          (target && !target.includes("/domain/") && !target.startsWith("src/shared/lib/")))
+        ((target && targetLayer !== "domain") || (!target && !purePackages.has(spec.name)))
       )
         add("domain-independence", "Domain cannot depend on framework, transport or persistence");
       if (
         sourceLayer === "application" &&
-        (targetLayer === "infrastructure" ||
-          targetLayer === "presentation" ||
-          serverEntry ||
-          target?.startsWith("src/shared/server/") ||
-          target?.startsWith("src/shared/infrastructure/") ||
-          target?.startsWith("src/app/") ||
-          /^(next(?:\/|$)|react(?:-dom)?(?:\/|$)|node:|@neondatabase\/|server-only$)/.test(
-            spec.name,
-          ))
+        ((target &&
+          targetLayer !== "domain" &&
+          !(targetLayer === "application" && moduleName(unit.path) === moduleName(target))) ||
+          (!target && !purePackages.has(spec.name)))
       )
         add(
           "application-independence",
@@ -130,6 +189,7 @@ export function architectureIssues(units: SourceUnit[]): ArchitectureIssue[] {
           serverEntry ||
           target?.startsWith("src/shared/server/") ||
           target?.startsWith("src/shared/infrastructure/") ||
+          target?.startsWith("src/app/") ||
           /^(node:|@neondatabase\/|next\/headers$|server-only$)/.test(spec.name))
       )
         add(
@@ -137,19 +197,21 @@ export function architectureIssues(units: SourceUnit[]): ArchitectureIssue[] {
           "Presentation uses domain DTOs and HTTP, never server application or database modules",
         );
       if (
-        targetLayer === "infrastructure" &&
+        (targetLayer === "infrastructure" || targetLayer === "application") &&
         moduleName(unit.path) &&
         moduleName(unit.path) !== moduleName(target!)
       )
         add(
           "module-encapsulation",
-          "Use another module's application API instead of its persistence adapter",
+          "Cross-module orchestration belongs to server composition roots; do not import another module's application or infrastructure internals",
         );
       if (
         unit.path.startsWith("src/app/") &&
         (targetLayer === "infrastructure" ||
           targetLayer === "application" ||
-          target === "src/shared/server/database.ts")
+          (targetLayer === "domain" && !spec.typeOnly) ||
+          target === "src/shared/server/database.ts" ||
+          spec.name === "zod")
       )
         add(
           "thin-transport",
@@ -190,5 +252,5 @@ export function architectureIssues(units: SourceUnit[]): ArchitectureIssue[] {
     done.add(file);
   }
   for (const unit of units) walk(unit.path);
-  return issues;
+  return [...issues, ...clientGraphIssues(units, graph, serverFiles)];
 }

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ApplicationError } from "@/shared/lib/application-error";
+import { ApplicationError } from "@/shared/domain/application-error";
 import { examImportSchema, MAX_IMPORT_BYTES, type ImportPreview } from "../domain/import-schema";
 import { questionGroups } from "../domain/question-groups";
 import type { ImportDependencies } from "./ports";

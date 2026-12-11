@@ -18,6 +18,10 @@ Application factory nhận dependency qua các contract cụ thể của module:
 
 Application và domain dùng `ApplicationError` với mã lỗi nghiệp vụ; `shared/server/http.ts` chuyển mã thành HTTP status tại ranh giới request. Cookie, biến môi trường, crypto Node.js và `Request` không đi vào use case. Schema request dùng Zod và các policy chấm điểm nằm trong domain.
 
+`ApplicationError` nằm trong `shared/domain`, không đặt cùng HTTP client/browser helper. Domain/application chỉ được dùng phần shared thuần này; không import `shared/lib`, UI hoặc thư viện editor. Danh sách package thuần được AST checker cho phép hiện là `zod`, `katex`; thêm package cần review tính thuần của dependency. Không gọi global `fetch`, đọc `process.env` hoặc storage trong hai lớp này.
+
+Use case nhận input bên ngoài là `unknown` rồi validate; route đọc body/params, kiểm quyền/origin và gọi module server API. Không khai báo Zod schema hoặc luật nghiệp vụ ngay trong `app`. Route group chỉ tổ chức URL; giữ các file đặc biệt mà Next.js yêu cầu ở đúng cấp.
+
 `pnpm architecture:check` phân tích import bằng TypeScript AST, kiểm tra domain/application độc lập với adapter, bảo vệ ranh giới module, chặn runtime dependency cycle và yêu cầu `server-only` ở repository/composition root/database adapter. ESLint báo sớm lỗi import domain/application/presentation trong editor.
 
 ## Pattern và tiêu chí lựa chọn

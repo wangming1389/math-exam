@@ -1,4 +1,4 @@
-﻿# CI và deploy
+# CI và deploy
 
 Vercel cần ba biến môi trường: `DATABASE_URL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`. Ứng dụng tự tạo hash mật khẩu phía server.
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApplicationError, type ErrorCode } from "@/shared/lib/application-error";
+import { ApplicationError, type ErrorCode } from "@/shared/domain/application-error";
 
 vi.mock("server-only", () => ({}));
 import { endpoint, HttpError, assertSameOrigin } from "@/shared/server/http";

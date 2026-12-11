@@ -1,5 +1,5 @@
 import { requireAdmin } from "@/modules/auth/server";
-import { exampleExam } from "@/modules/exams/domain/example-exam";
+import { exampleExam } from "@/modules/exams/server";
 import { endpoint } from "@/shared/server/http";
 export async function GET() {
   const result = await endpoint(async () => {

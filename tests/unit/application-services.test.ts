@@ -33,6 +33,30 @@ function attemptHarness() {
 }
 
 describe("attempt use cases without Next.js or a database", () => {
+  it("validates student input even when called without an HTTP route", async () => {
+    const { service, repository, state } = attemptHarness();
+    await expect(
+      service.startAttempt(
+        { examId: "", studentName: "A", studentClass: "" },
+        state.attempt.ownerHash,
+      ),
+    ).rejects.toMatchObject({ name: "ZodError" });
+    await expect(
+      service.saveStudentAnswers(state.attempt.id, state.attempt.ownerHash, {
+        answers: { e1: "x".repeat(12001) },
+        revision: 0,
+      }),
+    ).rejects.toMatchObject({ name: "ZodError" });
+    expect(repository.findAttempt).not.toHaveBeenCalled();
+    expect(repository.createAttempt).not.toHaveBeenCalled();
+    expect(repository.saveAnswers).not.toHaveBeenCalled();
+  });
+
+  it("normalizes list filters before calling the repository", async () => {
+    const { service, repository } = attemptHarness();
+    await service.adminAttempts({ search: "s".repeat(101), page: "-20", status: "unknown" });
+    expect(repository.listAttempts).toHaveBeenCalledWith("s".repeat(100), "all", 1);
+  });
   it("snapshots the shuffled exam without changing the source and returns only public data", async () => {
     const { service, repository, state, exam } = attemptHarness();
     exam.shuffleQuestions = true;
@@ -166,9 +190,17 @@ function authHarness() {
 }
 
 describe("auth use cases through session contracts", () => {
+  it("rejects malformed login commands before consuming rate limits or creating tokens", async () => {
+    const { dependencies, service } = authHarness();
+    await expect(service.login({ username: " ", password: "" }, "test-ip")).rejects.toMatchObject({
+      name: "ZodError",
+    });
+    expect(dependencies.sessions.consumeRateLimit).not.toHaveBeenCalled();
+    expect(dependencies.tokens.writeAdmin).not.toHaveBeenCalled();
+  });
   it("persists a hash while passing the raw token only to the token adapter", async () => {
     const { dependencies: d, service } = authHarness();
-    await service.login("test-admin", "synthetic-password", "test-ip");
+    await service.login({ username: "test-admin", password: "synthetic-password" }, "test-ip");
     expect(d.sessions.createSession).toHaveBeenCalledWith("hash:synthetic-token");
     expect(d.tokens.writeAdmin).toHaveBeenCalledWith("synthetic-token");
     expect(d.sessions.consumeRateLimit).toHaveBeenCalledWith("login:hash:test-ip", 10, 900);
@@ -177,7 +209,7 @@ describe("auth use cases through session contracts", () => {
     const { dependencies: d, service } = authHarness();
     d.sessions.consumeRateLimit.mockResolvedValue(false);
     await expect(
-      service.login("test-admin", "synthetic-password", "test-ip"),
+      service.login({ username: "test-admin", password: "synthetic-password" }, "test-ip"),
     ).rejects.toMatchObject({ code: "rate_limited" });
     expect(d.verifyPassword).not.toHaveBeenCalled();
     expect(d.sessions.createSession).not.toHaveBeenCalled();
@@ -185,7 +217,9 @@ describe("auth use cases through session contracts", () => {
   it("never creates a session for an invalid password", async () => {
     const { dependencies: d, service } = authHarness();
     d.verifyPassword.mockReturnValue(false);
-    await expect(service.login("test-admin", "wrong-password", "test-ip")).rejects.toMatchObject({
+    await expect(
+      service.login({ username: "test-admin", password: "wrong-password" }, "test-ip"),
+    ).rejects.toMatchObject({
       code: "unauthenticated",
     });
     expect(d.sessions.createSession).not.toHaveBeenCalled();
@@ -231,6 +265,13 @@ describe("exam use cases", () => {
   it("does not issue an unpublished exam", async () => {
     const { service } = harness();
     await expect(service.examForAttempt("hidden")).rejects.toMatchObject({ code: "not_found" });
+  });
+  it.each([0, 301, 90.5])("rejects duration %s outside HTTP as well", async (durationMinutes) => {
+    const { service, repository } = harness();
+    await expect(
+      service.configureExam("exam", { durationMinutes, published: true }),
+    ).rejects.toMatchObject({ name: "ZodError" });
+    expect(repository.updateExam).not.toHaveBeenCalled();
   });
   it("reports a missing exam instead of claiming a configuration was saved", async () => {
     const { service } = harness();

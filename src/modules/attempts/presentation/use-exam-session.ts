@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { StudentAttempt } from "../domain/attempt";
 import type { Answers } from "../domain/grading";
 import { api, ApiError, errorMessage } from "@/shared/lib/api";
+import { recoverDraftAnswers } from "./attempt-draft";
 
 type SaveState = "saved" | "pending" | "saving" | "error";
 
@@ -51,13 +52,9 @@ export function useExamSession(id: string) {
       let initial = data.answers;
       if (!data.submittedAt) {
         try {
-          const draft = JSON.parse(sessionStorage.getItem(`math-draft-${id}`) ?? "null");
-          if (
-            draft?.revision === data.revision &&
-            draft.answers &&
-            typeof draft.answers === "object"
-          ) {
-            initial = draft.answers;
+          const recovered = recoverDraftAnswers(sessionStorage.getItem(`math-draft-${id}`), data);
+          if (recovered) {
+            initial = recovered;
             if (JSON.stringify(initial) !== savedRef.current) setSaveState("pending");
           }
         } catch {

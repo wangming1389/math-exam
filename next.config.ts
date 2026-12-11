@@ -1,7 +1,10 @@
 import type { NextConfig } from "next";
 
+const testBuild = process.env.HOC_TOAN_TEST_BUILD === "1";
+
 const config: NextConfig = {
-  distDir: process.env.HOC_TOAN_TEST_BUILD === "1" ? ".next-e2e" : ".next",
+  distDir: testBuild ? ".next-e2e" : ".next",
+  typescript: { tsconfigPath: testBuild ? "tsconfig.e2e.json" : "tsconfig.json" },
   poweredByHeader: false,
   devIndicators: false,
   serverExternalPackages: ["@neondatabase/serverless"],

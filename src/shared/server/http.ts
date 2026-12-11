@@ -1,7 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { ZodError } from "zod";
-import { ApplicationError, type ErrorCode } from "@/shared/lib/application-error";
+import { ApplicationError, type ErrorCode } from "@/shared/domain/application-error";
 
 const errorStatus: Record<ErrorCode, number> = {
   validation: 400,
@@ -78,7 +78,7 @@ export async function readBody(request: Request, maxBytes = 200_000) {
   return Buffer.concat(chunks);
 }
 
-export async function readJson(request: Request, maxBytes = 200_000) {
+export async function readJson(request: Request, maxBytes = 200_000): Promise<unknown> {
   const body = await readBody(request, maxBytes);
   try {
     return JSON.parse(body.toString("utf8"));
