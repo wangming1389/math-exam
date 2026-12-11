@@ -1,0 +1,61 @@
+import type { ExamImport } from "./import-schema";
+
+/** Fictional schema example; real answer keys are never used for a downloadable template. */
+export const exampleExam: ExamImport = {
+  title: "Đề minh họa bốn dạng câu hỏi",
+  subtitle: "Mẫu JSON, Thay nội dung trước khi sử dụng",
+  durationMinutes: 90,
+  shuffleQuestions: false,
+  shuffleOptions: false,
+  questions: [
+    {
+      id: "q1",
+      label: "Câu 1",
+      section: 1,
+      kind: "choice",
+      prompt: "Giá trị của $1+1$ bằng bao nhiêu?",
+      options: [
+        { id: "A", text: "$1$" },
+        { id: "B", text: "$2$" },
+        { id: "C", text: "$3$" },
+        { id: "D", text: "$4$" },
+      ],
+      points: 3,
+      acceptedAnswers: ["B"],
+      explanation: "$1+1=2$.",
+    },
+    ...["$2>1$.", "$2<1$.", "$3=3$.", "$4=5$."].map((prompt, index) => ({
+      id: `q2${"abcd"[index]}`,
+      label: `Câu 2${"abcd"[index]}`,
+      groupId: "q2",
+      groupLabel: "Câu 2",
+      section: 2,
+      kind: "true_false" as const,
+      context: "Xét các nhận định sau.",
+      prompt,
+      points: 0.5,
+      acceptedAnswers: [String(index % 2 === 0)],
+      explanation: "Đối chiếu giá trị hai vế.",
+    })),
+    {
+      id: "q3",
+      label: "Câu 3",
+      section: 3,
+      kind: "short",
+      prompt: "Tính $2+3$.",
+      points: 2,
+      acceptedAnswers: ["5"],
+      explanation: "$2+3=5$.",
+    },
+    {
+      id: "e1",
+      label: "Bài 1",
+      section: 4,
+      kind: "essay",
+      prompt: "Giải phương trình $x+1=3$ và trình bày cách giải.",
+      points: 3,
+      acceptedAnswers: [],
+      explanation: "Chuyển vế $x=3-1$ (1,5 điểm). Kết luận $x=2$ (1,5 điểm).",
+    },
+  ],
+};

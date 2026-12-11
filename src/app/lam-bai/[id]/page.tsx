@@ -1,0 +1,9 @@
+import type { Metadata } from "next";
+import { ExamRoom } from "@/modules/attempts/presentation/exam-room";
+export const metadata: Metadata = {
+  title: "Phòng làm bài",
+  robots: { index: false, follow: false },
+};
+export default async function ExamPage({ params }: { params: Promise<{ id: string }> }) {
+  return <ExamRoom id={(await params).id} />;
+}

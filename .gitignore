@@ -1,0 +1,14 @@
+node_modules/
+.next/
+.next-e2e/
+.env*
+!.env.example
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+local-admin.txt
+artifacts/
+private/
