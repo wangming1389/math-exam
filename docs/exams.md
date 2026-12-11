@@ -34,6 +34,24 @@ Seed chỉ thêm ID chưa tồn tại, không ghi đè đề hay cấu hình đ�
 
 Công thức được kiểm tra bằng KaTeX; văn bản được điều chỉnh nhẹ cho giao diện làm bài. Các ý đúng/sai và Bài 4a–4b được tách để lưu, chấm và điều hướng chính xác. Tự luận hiện nhận bài giải bằng văn bản, gồm mô tả hình vẽ; chưa có tải ảnh bài viết tay. Giáo viên cân nhắc cách trình bày khi áp dụng hướng dẫn chấm gốc.
 
+## Nhập công thức tự luận
+
+Ô bài giải và các trường nội dung khi import/chỉnh đề dùng chung trình soạn thảo trực quan. Văn bản và công thức hiển thị ngay trong vùng nhập; bấm vào công thức để sửa số mũ, căn, tử số hoặc mẫu số. Không yêu cầu người dùng sửa ký hiệu phân cách hay mã LaTeX. Khi con trỏ nằm trong ô nhập, có thể dùng:
+
+| Phím tắt | Công thức   |
+| -------- | ----------- |
+| `Alt+0`  | Công thức   |
+| `Alt+1`  | Số mũ       |
+| `Alt+2`  | Căn bậc hai |
+| `Alt+3`  | Phân số     |
+| `Alt+4`  | Chỉ số dưới |
+
+Trên Mac, dùng phím `⌥` thay `Alt`. Chọn phần cần dùng trước khi chèn để đưa vào công thức; sau khi chèn, ô cần sửa được chọn sẵn. Trong công thức, dùng Tab để chuyển ô; ở cuối công thức, dùng phím → để viết tiếp văn bản. Trên thiết bị cảm ứng có bàn phím toán. Nội dung được tự lưu và hiển thị trong trang chấm bài; giới hạn bài giải là 12.000 ký tự.
+
+Tiptap quản lý văn bản, vùng chọn, xuống dòng và undo/redo; node công thức dùng MathLive. Chỉ tải MathLive khi cần hiển thị công thức; font được đóng gói cùng ứng dụng, không gọi CDN. Adapter thuần chuyển document sang chuỗi văn bản và công thức có phân cách theo định dạng hiện có; không lưu HTML và không thay hợp đồng API hay quy tắc chấm điểm. Nguồn API đối chiếu: [Tiptap React](https://tiptap.dev/docs/editor/getting-started/install/react), [MathLive](https://github.com/arnog/mathlive) và type declarations của các phiên bản được khóa trong `pnpm-lock.yaml`.
+
+Khu vực import cho phép bỏ file trước hoặc sau khi xem trước. Bỏ/chọn file khác sẽ xóa bản xem trước, trạng thái xác nhận và lỗi cũ; chọn lại cùng file phải đọc lại từ nguồn. Không tạo hoặc xóa đề trong database cho đến khi xác nhận tạo đề.
+
 ## Quy tắc làm bài và chấm
 
 - Thời lượng mặc định **90 phút**, quản trị viên được đặt **1–300 phút** cho từng đề.

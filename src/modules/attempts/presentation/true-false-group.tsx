@@ -3,6 +3,7 @@ import type { PublicQuestion } from "@/modules/exams/domain/exam";
 import type { Answers } from "../domain/grading";
 import { MathText } from "@/shared/components/math-text";
 import { formatScore } from "@/shared/lib/format";
+import { ClearAnswerButton } from "./clear-answer-button";
 
 export function TrueFalseGroup({
   label,
@@ -66,13 +67,7 @@ export function TrueFalseGroup({
             ))}
           </div>
           {answers[question.id] && !disabled && (
-            <button
-              type="button"
-              className="clear-answer"
-              onClick={() => onChange(question.id, "")}
-            >
-              Xóa trả lời {"abcd"[index]})
-            </button>
+            <ClearAnswerButton onClear={() => onChange(question.id, "")} />
           )}
         </fieldset>
       ))}

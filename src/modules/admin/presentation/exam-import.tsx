@@ -1,8 +1,8 @@
 "use client";
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Download, FileUp, Save, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Download, FileUp, Save, ShieldCheck, X } from "lucide-react";
 import {
   examImportSchema,
   MAX_IMPORT_BYTES,
@@ -17,6 +17,8 @@ import { ImportQuestionEditor } from "./import-question-editor";
 
 export function ExamImportForm() {
   const router = useRouter();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -25,6 +27,14 @@ export function ExamImportForm() {
     () => (preview ? examImportSchema.safeParse(preview.draft) : null),
     [preview],
   );
+
+  function changeFile(file: File | null) {
+    setSelectedFile(file);
+    setPreview(null);
+    setReviewed(false);
+    setError("");
+    if (!file && fileInput.current) fileInput.current.value = "";
+  }
 
   async function inspect(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -115,20 +125,56 @@ export function ExamImportForm() {
           </div>
         </div>
         <form onSubmit={inspect} className="import-upload-form">
-          <label>
-            File đề kiểm tra
-            <input type="file" name="file" accept=".docx,.json" required disabled={loading} />
-          </label>
-          <Button type="submit" loading={loading}>
-            Đọc và xem trước
-          </Button>
+          <input
+            ref={fileInput}
+            className="sr-only"
+            tabIndex={-1}
+            aria-label="File đề kiểm tra"
+            type="file"
+            name="file"
+            accept=".docx,.json"
+            required
+            disabled={loading}
+            onChange={(event) => changeFile(event.target.files?.[0] ?? null)}
+          />
+          <div className="import-upload-actions">
+            <Button
+              type="button"
+              variant="secondary"
+              disabled={loading}
+              onClick={() => fileInput.current?.click()}
+            >
+              Chọn file
+            </Button>
+            <Button type="submit" loading={loading} disabled={!selectedFile}>
+              Đọc và xem trước
+            </Button>
+          </div>
+          <div className="import-file-selection">
+            <span className="import-file-name" title={selectedFile?.name} aria-live="polite">
+              {selectedFile?.name ?? "Chưa chọn file"}
+            </span>
+            {selectedFile && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="import-file-remove"
+                aria-label="Bỏ file đã chọn"
+                title="Bỏ file đã chọn"
+                disabled={loading}
+                onClick={() => changeFile(null)}
+              >
+                <X size={18} aria-hidden="true" />
+              </Button>
+            )}
+          </div>
         </form>
         <a className="text-link" href="/api/admin/exams/import/template" download>
           <Download size={16} /> Tải mẫu JSON bốn dạng câu hỏi
         </a>
         <p className="input-help">
           Bản Word có công thức MathType cũ hoặc hình vẽ sẽ được đánh dấu để bổ sung mô tả trước khi
-          tạo đề. Công thức nhập bằng LaTeX, đặt trong cặp dấu $.
+          tạo đề. Dùng thanh công thức để chỉnh trực tiếp trong nội dung câu hỏi và đáp án.
         </p>
       </div>
       {error && <Notice error>{error}</Notice>}

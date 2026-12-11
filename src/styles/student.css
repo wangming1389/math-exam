@@ -537,10 +537,6 @@
 .short-answer input {
   font-size: 0.9375rem;
 }
-.essay-answer textarea {
-  font-size: 0.9375rem;
-  line-height: 1.75;
-}
 .clear-answer {
   background: none;
   border: 0;

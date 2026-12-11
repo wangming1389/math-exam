@@ -1,5 +1,7 @@
+@import "mathlive/fonts.css";
 @import "../styles/base.css";
 @import "../styles/student.css";
+@import "../styles/math-input.css";
 @import "../styles/admin.css";
 @import "../styles/import.css";
 @import "../styles/theme.css";

@@ -5,6 +5,7 @@ import { existsSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { fixtureExams } from "../fixtures/exams";
 import type { Exam, Question } from "../../src/modules/exams/domain/exam";
+import type { MathfieldElement } from "mathlive";
 
 import { testDatabase as sql } from "../support/database";
 import { ORIGIN, TEST_BASE_URL, TEST_HEADERS } from "../support/environment";
@@ -14,6 +15,96 @@ const attemptIds: string[] = [];
 test.afterAll(async () => {
   for (const id of attemptIds) await sql`DELETE FROM math_attempts WHERE id = ${id}`;
   for (const id of examIds) await sql`DELETE FROM math_exams WHERE id = ${id}`;
+});
+
+test("remove a pending file and edit imported formulas directly in the content", async ({
+  page,
+}) => {
+  await loginAsAdmin(page.request);
+  const draft = structuredClone(fixtureExams[0]);
+  draft.questions[0].prompt = "Tính $x^{2}$ và $\\sqrt{9}$.";
+  await page.goto("/admin/exams/import");
+  const file = page.getByLabel("File đề kiểm tra", { exact: true });
+  const read = page.getByRole("button", { name: "Đọc và xem trước", exact: true });
+  const choose = page.getByRole("button", { name: "Chọn file", exact: true });
+  const upload = {
+    name: "visual-edit.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(draft)),
+  };
+  await expect(read).toBeDisabled();
+  await file.setInputFiles(upload);
+  for (const width of [1280, 390, 360, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const chooseBox = await choose.boundingBox();
+    const readBox = await read.boundingBox();
+    expect(chooseBox).not.toBeNull();
+    expect(readBox).not.toBeNull();
+    expect(chooseBox!.width).toBeCloseTo(readBox!.width, 1);
+    expect(chooseBox!.height).toBe(readBox!.height);
+    expect(chooseBox!.y).toBe(readBox!.y);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page
+      .locator(".import-upload-card")
+      .screenshot({ path: `artifacts/import-upload-${width}.png` });
+  }
+  await page.setViewportSize({ width: 1280, height: 844 });
+  await page.getByRole("button", { name: "Bỏ file đã chọn", exact: true }).click();
+  await expect(read).toBeDisabled();
+  expect(await file.evaluate((element: HTMLInputElement) => element.files?.length)).toBe(0);
+  await file.setInputFiles(upload);
+  await read.click();
+  const question = page.locator(".import-question").first();
+  await question.locator(":scope > summary").click();
+  const prompt = question.getByRole("textbox", { name: "Nội dung câu hỏi", exact: true });
+  await expect(prompt.locator("math-field")).toHaveCount(2);
+  await expect(prompt).not.toContainText(/\$|\\sqrt|[{}]/);
+  const power = prompt.locator("math-field").first();
+  await power.click();
+  await power.press("ControlOrMeta+a");
+  await page.keyboard.type("y^3");
+  await expect
+    .poll(() =>
+      power.evaluate((element: MathfieldElement) => element.getValue("latex-without-placeholders")),
+    )
+    .toBe("y^3");
+  await question.locator(":scope > summary").click();
+  await question.locator(":scope > summary").click();
+  await expect
+    .poll(() =>
+      power.evaluate((element: MathfieldElement) => element.getValue("latex-without-placeholders")),
+    )
+    .toBe("y^3");
+  for (const theme of ["light", "dark"]) {
+    await page.evaluate((value) => {
+      document.documentElement.dataset.theme = value;
+    }, theme);
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await question.screenshot({ path: `artifacts/import-editor-mobile-${theme}.png` });
+  }
+  await page.getByRole("button", { name: "Bỏ file đã chọn", exact: true }).click();
+  await expect(page.locator(".import-question")).toHaveCount(0);
+  await expect(page.getByText("Chưa chọn file", { exact: true })).toBeVisible();
+  await expect(read).toBeDisabled();
+  // Selecting the same file again must trigger a fresh preview, without the previous edits.
+  await file.setInputFiles(upload);
+  await read.click();
+  await page.locator(".import-question").first().locator(":scope > summary").click();
+  await expect
+    .poll(() =>
+      page
+        .getByRole("textbox", { name: "Nội dung câu hỏi", exact: true })
+        .locator("math-field")
+        .first()
+        .evaluate((element: MathfieldElement) => element.getValue("latex-without-placeholders")),
+    )
+    .toBe("x^2");
+  await page.request.post("/api/admin/logout", { headers: origin });
 });
 
 test("import JSON from the teacher UI, configure shuffling and grade the immutable shuffled snapshot", async ({

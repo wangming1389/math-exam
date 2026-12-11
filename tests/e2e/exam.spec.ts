@@ -68,7 +68,7 @@ test("student → autosave → reload → submit → teacher review → final sc
       await field.locator(`input[value="${answer}"]`).check();
     } else if (question.kind === "short") {
       await field.locator("input").fill(question.acceptedAnswers[0].replace(".", ","));
-    } else await field.locator("textarea").fill(`Bài giải thử nghiệm ${question.id}`);
+    } else await field.locator(".tiptap").fill(`Bài giải thử nghiệm ${question.id}`);
   }
   await expect(page.getByText("Đã lưu trên hệ thống")).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });

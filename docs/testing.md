@@ -26,6 +26,8 @@ Chạy E2E tại máy không phụ thuộc GitHub Actions. CI chỉ tự kiểm 
 
 ## Ma trận test
 
+Soạn thảo toán có unit test trong `tests/unit/math-input.test.ts` và E2E trong `tests/e2e/answer-input.spec.ts`, `tests/e2e/import.spec.ts`: roundtrip định dạng lưu cũ, không diễn giải HTML, công thức nhiều dòng, chèn/sửa công thức tại vùng chọn, phím tắt/IME, giới hạn ký tự, tự lưu/tải lại, hiển thị khi quản trị viên chấm bài, xóa đúng câu trả lời và responsive/accessibility ở hai theme. Import còn kiểm tra bỏ file, chọn lại cùng file, xóa bản xem trước, chiều cao/vị trí nút và giữ nội dung khi đóng/mở câu hỏi.
+
 | Nhóm                   | Hành vi cần bảo vệ                                                                                          | Nơi kiểm tra                                                 |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Chấm tự động           | Đúng/sai, bỏ trống, điểm từng ý, tổng điểm, dấu phẩy/chấm thập phân                                         | `tests/unit/grading.test.ts`                                 |
@@ -46,6 +48,10 @@ Use case được kiểm tra độc lập bằng contract trong `tests/unit/appl
 Kiểm tra tự động không chứng minh mọi tình huống đều đúng. Khi sửa giao diện, xem ảnh cả sáng/tối ở 360 px và desktop; khi thay đổi chấm điểm, đối chiếu đáp án và thang điểm với nguồn đề. Tự luận dạng lời giải vẫn cần quản trị viên chấm, hệ thống tự cộng tổng sau khi chấm đủ.
 
 ## Kết quả xác minh ngày 11/12/2026
+
+Đợt chuyển sang soạn thảo toán trực quan bằng Tiptap/MathLive: **`pnpm verify` đạt 136 unit test và 26 test Chromium**, gồm công thức lồng nhau, dán bằng clipboard thật, undo/redo, chỉnh công thức có sẵn trong import, bỏ/chọn lại file, nút import đồng đều, tự lưu/tải lại và hiển thị bài giải khi chấm. Production build, định dạng, lint, TypeScript và kiểm tra kiến trúc 89 file nguồn đều đạt. Schema tạm được xóa sau khi chạy.
+
+Đợt bổ sung nhập công thức tự luận: **`pnpm verify` đạt 129 unit test và 24 test Chromium**, gồm phím tắt, vùng chọn/con trỏ, tự lưu/tải lại, công thức trên trang chấm bài, nhãn xóa thống nhất, giới hạn ký tự, IME và accessibility/mobile ở cả sáng và tối. Schema E2E được xóa sau khi chạy.
 
 Sau khi đơn giản hóa cấu hình và cách ly E2E bằng schema: **`pnpm verify` đạt 117 unit test và 21 test Chromium**, cùng định dạng, lint, kiến trúc, TypeScript và production build. Đối chiếu số dòng và fingerprint nội dung của năm bảng ứng dụng chính trước/sau cho kết quả không thay đổi; không còn schema `math_e2e_*` sau cleanup. Các ca kiểm tra còn xác nhận bảng test bị thiếu không fallback sang `public` và setup lỗi vẫn xóa schema đã tạo.
 

@@ -98,6 +98,6 @@ E2E dùng schema tạm trong cùng database. Mỗi query E2E đặt `search_path
 
 - Một tài khoản quản trị cấu hình qua environment; chưa có phân quyền nhiều giáo viên.
 - Học sinh định danh bằng tên/lớp và cookie cùng trình duyệt, phù hợp luyện đề. Không xác minh danh tính hoặc chống thi hộ.
-- Bài tự luận nhập bằng văn bản; chưa có ảnh viết tay hoặc trình vẽ hình.
+- Bài tự luận hỗ trợ văn bản và công thức trực quan qua `MathInput` dùng chung với màn chỉnh nội dung import; chưa có ảnh viết tay hoặc trình vẽ hình. Tiptap/MathLive chỉ thuộc presentation/shared, không đi vào application/domain; dữ liệu vẫn lưu theo định dạng chuỗi hiện có.
 - Dữ liệu đề gốc là bản nhập riêng, không nằm trong source public. Đề và đáp án runtime chỉ đọc từ database.
 - CSP giữ `unsafe-inline` cho các script/style của Next và KaTeX; chỉ development cho phép `unsafe-eval`. Chưa dùng nonce CSP động vì chưa có yêu cầu làm phát sinh độ phức tạp này.

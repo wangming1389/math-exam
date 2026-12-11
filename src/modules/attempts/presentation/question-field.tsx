@@ -2,6 +2,8 @@
 import type { PublicQuestion } from "@/modules/exams/domain/exam";
 import { MathText } from "@/shared/components/math-text";
 import { formatScore } from "@/shared/lib/format";
+import { MathInput } from "@/shared/components/math-input";
+import { ClearAnswerButton } from "./clear-answer-button";
 
 export function QuestionField({
   question,
@@ -65,26 +67,14 @@ export function QuestionField({
           />
         </label>
       ) : (
-        <label className="essay-answer">
-          <span className="sr-only">Bài giải {question.label}</span>
-          <textarea
-            rows={7}
-            maxLength={12000}
-            placeholder="Trình bày bài giải ở đây. Có thể dùng x², √, phân số dạng a/b hoặc ký hiệu toán quen thuộc…"
-            value={value}
-            onChange={(event) => onChange(event.target.value)}
-          />
-          <span className="input-help">
-            Bạn có thể mô tả hình vẽ và các bước chứng minh bằng lời.{" "}
-            {value.length.toLocaleString("vi-VN")}/12.000 ký tự
-          </span>
-        </label>
+        <MathInput
+          label={`Bài giải ${question.label}`}
+          value={value}
+          onChange={onChange}
+          disabled={disabled}
+        />
       )}
-      {value && !disabled && (
-        <button type="button" className="clear-answer" onClick={() => onChange("")}>
-          Xóa trả lời
-        </button>
-      )}
+      {value && !disabled && <ClearAnswerButton onClear={() => onChange("")} />}
     </fieldset>
   );
 }

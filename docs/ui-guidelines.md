@@ -25,7 +25,11 @@ Lựa chọn sáng/tối được nhớ trên trình duyệt, lần đầu theo 
 - Nhiều lựa chọn: bốn phương án A/B/C/D, một lựa chọn.
 - Đúng/sai: một giả thiết chung, bốn nhận định a–d; desktop có hai cột Đúng/Sai, mobile có hai lựa chọn rõ ràng dưới mỗi ý.
 - Trả lời ngắn: ô nhập kết quả, nhận dấu phẩy và dấu chấm thập phân.
-- Tự luận: ô bài giải nhiều dòng, giáo viên chấm riêng theo hướng dẫn; không tự chấm chứng minh bằng so khớp chuỗi.
+- Tự luận và chỉnh nội dung đề: dùng chung `MathInput`, soạn văn bản và sửa công thức trực tiếp trong vùng nhập. Công thức phải hiển thị như bản xem, không để lộ mã LaTeX/ký hiệu phân cách trong ô soạn. Nút chèn và phím tắt hoạt động tại con trỏ, không can thiệp khi IME đang gõ; giữ nguyên tự lưu và deadline. `MathText` dùng khi chỉ đọc. Giáo viên chấm theo hướng dẫn, không tự chấm chứng minh bằng so khớp chuỗi.
+
+Import: nút “Chọn file” và “Đọc và xem trước” cùng chiều rộng, chiều cao và cùng hàng trên desktop/mobile. Tên file và nút “Bỏ file đã chọn” nằm ở hàng riêng bên dưới; tên dài được rút gọn và nút xóa có nhãn truy cập. Bỏ file phải xóa cả bản xem trước và trạng thái xác nhận cũ.
+
+Nút xóa dùng chung nhãn **“Xóa câu trả lời”**, không thêm hậu tố a/b/c/d. Mỗi nút chỉ xóa đáp án của trường/câu chứa nó; context của fieldset xác định câu tương ứng.
 
 Kết quả phải phân biệt **7 điểm máy chấm** và **3 điểm tự luận**. Khi mới chấm một phần tự luận, học sinh vẫn thấy điểm tự động trên mẫu số 7; chỉ chuyển sang tổng /10 sau khi đủ điểm tự luận.
 
