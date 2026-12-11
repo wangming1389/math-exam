@@ -8,6 +8,7 @@
 | [Quy tắc code](coding-standards.md)                   | Viết feature, refactor, review code, chọn design pattern        |
 | [Giao diện](ui-guidelines.md)                         | Sửa component, nội dung hiển thị, màu, responsive hoặc branding |
 | [Kiểm thử](testing.md)                                | Viết/chạy test, chuẩn bị dữ liệu, xử lý regression              |
+| [Quản lý đề](exams.md)                                | Import DOCX/JSON, seed dữ liệu, xáo trộn và chấm điểm           |
 | [CI và deploy](ci.md)                                 | Chạy kiểm tra và deploy Vercel với ba biến môi trường           |
 | [Workflow bảo trì](skills/maintain-hoc-toan/SKILL.md) | Hướng dẫn ngắn cho agent thực hiện thay đổi trong repository    |
 
